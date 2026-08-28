@@ -20,6 +20,42 @@ export interface Turn {
   usage: TurnUsage;
   cost: CostBreakdown;
   cumulativeCost: number;
+  /** Tool names invoked in this API turn's content blocks, in order (may repeat for parallel calls). */
+  toolCalls: string[];
+  hasThinking: boolean;
+}
+
+/**
+ * One human (or system/meta) message and everything the assistant did in response —
+ * potentially many API calls chained through tool use before the next human message.
+ * This is the unit people actually think of as "a turn" in the conversation.
+ */
+export interface TurnGroup {
+  index: number;
+  /** Truncated preview of the message that opened this turn. */
+  label: string;
+  /** True for skill/system-injected context rather than something the user typed. */
+  isMeta: boolean;
+  timestamp: string;
+  turns: Turn[];
+  apiCallCount: number;
+  toolCounts: Record<string, number>;
+  hasThinking: boolean;
+  cost: number;
+  cumulativeCost: number;
+  totals: {
+    inputTokens: number;
+    outputTokens: number;
+    thinkingTokens: number;
+    cacheReadTokens: number;
+    cacheCreationTokens: number;
+  };
+  costBreakdown: {
+    inputCost: number;
+    outputCost: number;
+    cacheWriteCost: number;
+    cacheReadCost: number;
+  };
 }
 
 export interface SessionSummary {
@@ -31,6 +67,7 @@ export interface SessionSummary {
   lastTimestamp: string | null;
   turnCount: number;
   models: string[];
+  skillsUsed: string[];
   totalCost: number;
   hasEstimatedPricing: boolean;
   totals: {
@@ -45,4 +82,5 @@ export interface SessionSummary {
 
 export interface SessionDetail extends SessionSummary {
   turns: Turn[];
+  groups: TurnGroup[];
 }

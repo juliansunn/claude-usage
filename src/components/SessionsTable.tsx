@@ -25,7 +25,7 @@ export function SessionsTable({ sessions }: { sessions: SessionSummary[] }) {
             <th className="px-3 py-2 font-medium">Started</th>
             <th className="px-3 py-2 font-medium">Duration</th>
             <th className="px-3 py-2 font-medium">Models</th>
-            <th className="px-3 py-2 font-medium text-right">Turns</th>
+            <th className="px-3 py-2 font-medium text-right">API calls</th>
             <th className="px-3 py-2 font-medium text-right">Tokens</th>
             <th className="px-3 py-2 font-medium text-right">Est. API cost</th>
           </tr>

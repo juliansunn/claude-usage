@@ -39,7 +39,7 @@ export default async function Home() {
       <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         <StatTile label="API-equivalent cost" value={formatCost(totalCost)} sublabel={hasEstimated ? "* includes estimated rates" : undefined} />
         <StatTile label="Sessions" value={`${sessions.length}`} />
-        <StatTile label="Turns" value={`${totalTurns}`} />
+        <StatTile label="API calls" value={`${totalTurns}`} />
         <StatTile label="Input + Output tokens" value={formatTokens(totalInput + totalOutput)} />
         <StatTile label="Cache read / write" value={`${formatTokens(totalCacheRead)} / ${formatTokens(totalCacheCreate)}`} />
       </section>
