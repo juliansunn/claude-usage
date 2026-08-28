@@ -36,7 +36,7 @@ function commandLabel(text: string): string | null {
   return args ? `${name} ${args}` : name;
 }
 
-function extractLabel(content: unknown): string {
+function extractLabel(content: unknown): { text: string; isCommand: boolean } {
   let text: string;
   if (typeof content === "string") {
     text = content;
@@ -52,16 +52,18 @@ function extractLabel(content: unknown): string {
   }
   text = text.replace(/\s+/g, " ").trim();
   const command = commandLabel(text);
+  const isCommand = command !== null;
   if (command) text = command;
-  if (!text) return "(no text)";
+  if (!text) return { text: "(no text)", isCommand };
   const MAX = 140;
-  return text.length > MAX ? `${text.slice(0, MAX)}…` : text;
+  return { text: text.length > MAX ? `${text.slice(0, MAX)}…` : text, isCommand };
 }
 
 interface GroupBuilder {
   index: number;
   label: string;
   isMeta: boolean;
+  isHuman: boolean;
   timestamp: string;
   turns: Turn[];
   toolCounts: Record<string, number>;
@@ -76,6 +78,7 @@ async function parseSessionFile(filePath: string, projectDir: string): Promise<S
   let gitBranch: string | null = null;
   let firstTimestamp: string | null = null;
   let lastTimestamp: string | null = null;
+  let title: string | null = null;
   const models = new Set<string>();
   const skills = new Set<string>();
   let cumulativeCost = 0;
@@ -91,8 +94,8 @@ async function parseSessionFile(filePath: string, projectDir: string): Promise<S
 
   const groupBuilders: GroupBuilder[] = [];
   let currentGroup: GroupBuilder | null = null;
-  function openGroup(label: string, isMeta: boolean, timestamp: string): GroupBuilder {
-    const g: GroupBuilder = { index: groupBuilders.length, label, isMeta, timestamp, turns: [], toolCounts: {}, hasThinking: false };
+  function openGroup(label: string, isMeta: boolean, isHuman: boolean, timestamp: string): GroupBuilder {
+    const g: GroupBuilder = { index: groupBuilders.length, label, isMeta, isHuman, timestamp, turns: [], toolCounts: {}, hasThinking: false };
     groupBuilders.push(g);
     currentGroup = g;
     return g;
@@ -120,9 +123,20 @@ async function parseSessionFile(filePath: string, projectDir: string): Promise<S
       if (!lastTimestamp || rec.timestamp > lastTimestamp) lastTimestamp = rec.timestamp;
     }
 
+    if (rec.type === "ai-title" && typeof rec.aiTitle === "string") {
+      title = rec.aiTitle; // regenerated over the session's life — keep the latest
+      continue;
+    }
+
     if (rec.type === "user" && rec.message?.content !== undefined) {
       if (opensNewTurn(rec.message.content)) {
-        openGroup(extractLabel(rec.message.content), !!rec.isMeta, rec.timestamp || lastTimestamp || new Date().toISOString());
+        const isMeta = !!rec.isMeta;
+        const { text, isCommand } = extractLabel(rec.message.content);
+        // Running a slash command is a deliberate human action even though the CLI
+        // flags its injected body as isMeta — everything else isMeta is the system
+        // talking to itself (skill/hook text) with no human at the keyboard.
+        const isHuman = !isMeta || isCommand;
+        openGroup(text, isMeta, isHuman, rec.timestamp || lastTimestamp || new Date().toISOString());
       }
       continue; // user records never carry token usage
     }
@@ -131,7 +145,7 @@ async function parseSessionFile(filePath: string, projectDir: string): Promise<S
 
     const messageId: string = rec.message.id;
     if (!messageId) continue;
-    if (!currentGroup) openGroup("(session start)", true, rec.timestamp || firstTimestamp || new Date().toISOString());
+    if (!currentGroup) openGroup("(session start)", true, false, rec.timestamp || firstTimestamp || new Date().toISOString());
     const group = currentGroup!;
 
     // The transcript stores one JSONL line per content block (thinking/text/tool_use)
@@ -237,6 +251,7 @@ async function parseSessionFile(filePath: string, projectDir: string): Promise<S
       index: g.index,
       label: g.label,
       isMeta: g.isMeta,
+      isHuman: g.isHuman,
       timestamp: g.timestamp,
       turns: g.turns,
       apiCallCount: g.turns.length,
@@ -256,6 +271,7 @@ async function parseSessionFile(filePath: string, projectDir: string): Promise<S
     projectDir,
     cwd: safeDirName(cwd, projectDir),
     gitBranch,
+    title,
     firstTimestamp,
     lastTimestamp,
     turnCount: turns.length,

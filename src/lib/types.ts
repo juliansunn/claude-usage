@@ -36,6 +36,8 @@ export interface TurnGroup {
   label: string;
   /** True for skill/system-injected context rather than something the user typed. */
   isMeta: boolean;
+  /** True when a human was actually at the keyboard for this turn (typed text or ran a slash command) — false for skill/hook/system text injected between turns. */
+  isHuman: boolean;
   timestamp: string;
   turns: Turn[];
   apiCallCount: number;
@@ -63,6 +65,8 @@ export interface SessionSummary {
   projectDir: string;
   cwd: string;
   gitBranch: string | null;
+  /** Claude Code's auto-generated one-line session summary (shown at the top of the terminal). */
+  title: string | null;
   firstTimestamp: string | null;
   lastTimestamp: string | null;
   turnCount: number;

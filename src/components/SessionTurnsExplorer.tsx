@@ -11,9 +11,28 @@ import { COST_CATEGORIES } from "@/lib/costCategories";
 
 const INTERRUPTED_LABEL = "[Request interrupted by user]";
 
-function turnLabel(g: TurnGroup): { text: string; muted: boolean } {
-  if (g.label === INTERRUPTED_LABEL) return { text: "Interrupted by user", muted: true };
-  return { text: g.label, muted: g.isMeta };
+function turnLabel(g: TurnGroup): string {
+  return g.label === INTERRUPTED_LABEL ? "Interrupted by user" : g.label;
+}
+
+// The anchor of the "who did this" scan: a human row marks where you actually
+// typed something; everything below it, up to the next one, is the agent (or a
+// chain of agents/subagents) working on your behalf.
+function WhoBadge({ isHuman }: { isHuman: boolean }) {
+  return (
+    <span
+      className="inline-block rounded-full px-2 py-0.5 text-xs whitespace-nowrap"
+      style={{
+        border: isHuman ? "1px solid var(--baseline)" : "1px solid transparent",
+        background: isHuman ? "transparent" : "var(--gridline)",
+        color: isHuman ? "var(--text-primary)" : "var(--text-muted)",
+        fontWeight: isHuman ? 600 : 400,
+        fontStyle: isHuman ? "normal" : "italic",
+      }}
+    >
+      {isHuman ? "Human" : "Agent"}
+    </span>
+  );
 }
 
 function ToolCountPills({ toolCounts }: { toolCounts: Record<string, number> }) {
@@ -113,6 +132,7 @@ export function SessionTurnsExplorer({ groups }: { groups: TurnGroup[] }) {
               >
                 <th className="px-3 py-2 font-medium w-8" />
                 <th className="px-3 py-2 font-medium">#</th>
+                <th className="px-3 py-2 font-medium">Who</th>
                 <th className="px-3 py-2 font-medium">Turn</th>
                 <th className="px-3 py-2 font-medium">Time</th>
                 <th className="px-3 py-2 font-medium text-right">API calls</th>
@@ -125,7 +145,7 @@ export function SessionTurnsExplorer({ groups }: { groups: TurnGroup[] }) {
             <tbody>
               {groups.map((g) => {
                 const isOpen = expanded.has(g.index);
-                const { text, muted } = turnLabel(g);
+                const text = turnLabel(g);
                 return (
                   <Fragment key={g.index}>
                     <tr
@@ -134,7 +154,11 @@ export function SessionTurnsExplorer({ groups }: { groups: TurnGroup[] }) {
                         else rowRefs.current.delete(g.index);
                       }}
                       className="cursor-pointer"
-                      style={{ borderBottom: isOpen ? "none" : "1px solid var(--border)" }}
+                      style={{
+                        borderBottom: isOpen ? "none" : "1px solid var(--border)",
+                        borderTop: g.isHuman ? "2px solid var(--baseline)" : "none",
+                        background: g.isHuman ? "var(--surface-1)" : "transparent",
+                      }}
                       onClick={() => toggle(g.index)}
                     >
                       <td className="px-3 py-2" style={{ color: "var(--text-muted)" }}>
@@ -143,8 +167,14 @@ export function SessionTurnsExplorer({ groups }: { groups: TurnGroup[] }) {
                       <td className="px-3 py-2 tabular-nums" style={{ color: "var(--text-muted)" }}>
                         {g.index + 1}
                       </td>
-                      <td className="px-3 py-2 max-w-sm truncate" style={{ color: muted ? "var(--text-muted)" : "var(--text-primary)" }}>
-                        <span className={muted ? "italic" : ""}>{text}</span>
+                      <td className="px-3 py-2">
+                        <WhoBadge isHuman={g.isHuman} />
+                      </td>
+                      <td
+                        className="px-3 py-2 max-w-sm truncate"
+                        style={{ color: g.isHuman ? "var(--text-primary)" : "var(--text-muted)" }}
+                      >
+                        <span className={g.isHuman ? "font-medium" : "italic"}>{text}</span>
                       </td>
                       <td className="px-3 py-2 whitespace-nowrap" style={{ color: "var(--text-secondary)" }}>
                         {formatDateTime(g.timestamp)}
@@ -166,7 +196,7 @@ export function SessionTurnsExplorer({ groups }: { groups: TurnGroup[] }) {
                     {isOpen && (
                       <tr style={{ borderBottom: "1px solid var(--border)" }}>
                         <td />
-                        <td colSpan={8} className="px-3 pb-3">
+                        <td colSpan={9} className="px-3 pb-3">
                           {g.turns.length > 0 ? (
                             <TurnsTable turns={g.turns} />
                           ) : (
