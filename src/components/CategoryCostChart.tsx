@@ -2,7 +2,7 @@
 
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatCost } from "@/lib/format";
-import { EmptyChart } from "./CostOverTimeChart";
+import { EmptyChart } from "./CostTrendChart";
 
 const CATEGORICAL_SLOTS = [
   "var(--series-input)", // blue
