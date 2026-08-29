@@ -154,7 +154,7 @@ export function CumulativeCostChart({ turns }: { turns: Turn[] }) {
         <Line
           type="stepAfter"
           dataKey="cumulativeCost"
-          stroke="var(--series-input)"
+          stroke="var(--live)"
           strokeWidth={2}
           dot={false}
           name="Cumulative cost"

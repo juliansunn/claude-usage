@@ -149,11 +149,12 @@ export function SessionTurnsExplorer({ groups }: { groups: TurnGroup[] }) {
                 return (
                   <Fragment key={g.index}>
                     <tr
+                      id={`turn-${g.index}`}
                       ref={(el) => {
                         if (el) rowRefs.current.set(g.index, el);
                         else rowRefs.current.delete(g.index);
                       }}
-                      className="cursor-pointer"
+                      className="cursor-pointer scroll-mt-20"
                       style={{
                         borderBottom: isOpen ? "none" : "1px solid var(--border)",
                         borderTop: g.isHuman ? "2px solid var(--baseline)" : "none",

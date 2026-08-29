@@ -1,77 +1,189 @@
 @import "tailwindcss";
 
+/* ============================================================
+   "Instrument readout for agent spend"
+   - near-black cool ground; amber = the meter is running (spend);
+     teal = efficiency / money saved
+   - Bricolage Grotesque display, Inter Tight body, JetBrains Mono for every figure.
+   The older token names (surface-1, text-primary, series-input, and friends) are
+   kept as an alias layer so charts and tables restyle from the values alone.
+   ============================================================ */
+
 :root {
   color-scheme: light;
-  --surface-1: #fcfcfb;
-  --page-plane: #f9f9f7;
-  --text-primary: #0b0b0b;
-  --text-secondary: #52514e;
-  --text-muted: #898781;
-  --gridline: #e1e0d9;
-  --baseline: #c3c2b7;
-  --border: rgba(11, 11, 11, 0.1);
 
-  --series-input: #2a78d6; /* blue */
-  --series-output: #eb6834; /* orange */
-  --series-cache-read: #1baf7a; /* aqua */
-  --series-cache-write: #eda100; /* yellow */
-  --series-thinking: #e87ba4; /* magenta */
+  --ground: #f4f3f0;
+  --sheet: #ffffff;
+  --sheet-2: #faf9f6;
+  --ink: #17181c;
+  --ink-dim: #585a62;
+  --ink-faint: #8a8c94;
+  --rule: rgba(15, 17, 20, 0.12);
+  --rule-strong: rgba(15, 17, 20, 0.22);
+  --hairline: rgba(15, 17, 20, 0.07);
 
-  --status-good: #0ca30c;
-  --status-warning: #fab219;
-  --status-serious: #ec835a;
-  --status-critical: #d03b3b;
+  --live: #a86a00;            /* spend — the meter running */
+  --live-glow: rgba(168, 106, 0, 0.13);
+  --saved: #1c8a78;           /* efficiency, counterfactual savings */
+
+  /* cost categories — same semantics as before, retuned for this ground */
+  --series-input: #2f6fd0;    /* new input   */
+  --series-output: #d2551f;   /* output      */
+  --series-cache-read: #148a62;   /* cache read  */
+  --series-cache-write: #b3800f;  /* cache write */
+  --series-thinking: #b6417a;
+
+  /* alias layer — existing component/chart code reads these */
+  --page-plane: var(--ground);
+  --surface-1: var(--sheet);
+  --text-primary: var(--ink);
+  --text-secondary: var(--ink-dim);
+  --text-muted: var(--ink-faint);
+  --border: var(--rule);
+  --gridline: var(--hairline);
+  --baseline: var(--rule);
+  --accent: var(--live);
+
+  --status-good: var(--saved);
+  --status-warning: var(--live);
+  --status-serious: #d0782d;
+  --status-critical: #c23b3b;
+
+  --font-display: var(--font-display), "Bricolage Grotesque", system-ui, sans-serif;
+  --font-body: var(--font-body), "Inter Tight", system-ui, sans-serif;
+  --font-mono: var(--font-mono), "JetBrains Mono", ui-monospace, monospace;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --surface-1: #1a1a19;
-    --page-plane: #0d0d0d;
-    --text-primary: #ffffff;
-    --text-secondary: #c3c2b7;
-    --text-muted: #898781;
-    --gridline: #2c2c2a;
-    --baseline: #383835;
-    --border: rgba(255, 255, 255, 0.1);
 
-    --series-input: #3987e5;
-    --series-output: #d95926;
-    --series-cache-read: #199e70;
-    --series-cache-write: #c98500;
-    --series-thinking: #d55181;
+    --ground: #0b0c0e;
+    --sheet: #131519;
+    --sheet-2: #1a1d22;
+    --ink: #ececed;
+    --ink-dim: #9a9ca3;
+    --ink-faint: #5f616a;
+    --rule: rgba(255, 255, 255, 0.09);
+    --rule-strong: rgba(255, 255, 255, 0.18);
+    --hairline: rgba(255, 255, 255, 0.055);
 
-    --status-good: #0ca30c;
-    --status-warning: #fab219;
-    --status-serious: #ec835a;
-    --status-critical: #d03b3b;
+    --live: #f4a723;
+    --live-glow: rgba(244, 167, 35, 0.15);
+    --saved: #3bb7a2;
+
+    --series-input: #5b8def;
+    --series-output: #ef6b3d;
+    --series-cache-read: #33b58a;
+    --series-cache-write: #e0a52e;
+    --series-thinking: #d878a6;
+
+    --status-serious: #e0894f;
+    --status-critical: #dd5757;
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --surface-1: #1a1a19;
-  --page-plane: #0d0d0d;
-  --text-primary: #ffffff;
-  --text-secondary: #c3c2b7;
-  --text-muted: #898781;
-  --gridline: #2c2c2a;
-  --baseline: #383835;
-  --border: rgba(255, 255, 255, 0.1);
 
-  --series-input: #3987e5;
-  --series-output: #d95926;
-  --series-cache-read: #199e70;
-  --series-cache-write: #c98500;
-  --series-thinking: #d55181;
+  --ground: #0b0c0e;
+  --sheet: #131519;
+  --sheet-2: #1a1d22;
+  --ink: #ececed;
+  --ink-dim: #9a9ca3;
+  --ink-faint: #5f616a;
+  --rule: rgba(255, 255, 255, 0.09);
+  --rule-strong: rgba(255, 255, 255, 0.18);
+  --hairline: rgba(255, 255, 255, 0.055);
+
+  --live: #f4a723;
+  --live-glow: rgba(244, 167, 35, 0.15);
+  --saved: #3bb7a2;
+
+  --series-input: #5b8def;
+  --series-output: #ef6b3d;
+  --series-cache-read: #33b58a;
+  --series-cache-write: #e0a52e;
+  --series-thinking: #d878a6;
+
+  --status-serious: #e0894f;
+  --status-critical: #dd5757;
 }
 
 body {
-  background: var(--page-plane);
-  color: var(--text-primary);
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-feature-settings: "cv05" 1;
 }
 
-.tabular-nums {
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+/* every figure on the page — dollar amounts, token counts, table cells — is set
+   in mono; the numbers are the thing you came here to read */
+.tabular-nums,
+.mono {
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* letterspaced mono label — "COST DRIVER", "OPPORTUNITY", column heads */
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+/* the meter reading — one number, backlit */
+.readout {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: var(--live);
+  text-shadow: 0 0 22px var(--live-glow), 0 0 44px var(--live-glow);
+}
+
+/* the meter running — the one orchestrated moment on load */
+.spend-curve__line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: spend-draw 900ms ease forwards;
+}
+.spend-curve__area {
+  opacity: 0;
+  animation: spend-fade 700ms ease 250ms forwards;
+}
+@keyframes spend-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes spend-fade {
+  to {
+    opacity: 1;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--live);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

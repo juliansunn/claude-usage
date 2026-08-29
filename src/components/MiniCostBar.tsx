@@ -5,7 +5,7 @@ import { formatCost } from "@/lib/format";
 
 // A compact "what am I being charged for" bar: width of each segment is its share
 // of this row's dollar cost. Hover (native title tooltip, no JS) for exact amounts.
-export function MiniCostBar({ cost, width = 90 }: { cost: CostParts; width?: number }) {
+export function MiniCostBar({ cost, width = 90 }: { cost: CostParts; width?: number | string }) {
   const total = cost.inputCost + cost.outputCost + cost.cacheWriteCost + cost.cacheReadCost;
   const title = COST_CATEGORIES.map((c) => `${c.label}: ${formatCost(cost[c.key])}`).join("\n");
 

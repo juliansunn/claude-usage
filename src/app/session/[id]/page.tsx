@@ -1,10 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSessionDetail } from "@/lib/claudeData";
-import { StatTile } from "@/components/StatTile";
+import { analyzeSession } from "@/lib/insights";
+import { SessionVerdict } from "@/components/SessionVerdict";
+import { FindingCard } from "@/components/Finding";
+import { Panel } from "@/components/Panel";
 import { TokenMixCharts, CumulativeCostChart } from "@/components/TurnCharts";
 import { SessionTurnsExplorer } from "@/components/SessionTurnsExplorer";
-import { formatCost, formatDateTime, formatDuration, formatTokens, shortModel } from "@/lib/format";
+import { SkillCostTable } from "@/components/SkillCostTable";
+import { Tabs } from "@/components/Tabs";
+import { formatDateTime, formatTokens, shortModel } from "@/lib/format";
 import { groupsToTurns } from "@/lib/turnGroups";
 
 export const dynamic = "force-dynamic";
@@ -21,57 +26,99 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
     session.totals.cacheCreationTokens;
 
   const groupTurns = groupsToTurns(session.groups);
+  const { verdict, findings } = analyzeSession(session);
+  const drivers = findings.filter((f) => f.kind !== "opportunity");
+  const opportunities = findings.filter((f) => f.kind === "opportunity");
+
+  const costAnalysis = (
+    <>
+      <section className="flex flex-col gap-3">
+        <h2 className="eyebrow" style={{ color: "var(--series-output)" }}>
+          What drove the cost
+        </h2>
+        {drivers.length > 0 ? (
+          drivers.map((f) => <FindingCard key={f.id} finding={f} />)
+        ) : (
+          <p className="text-sm" style={{ color: "var(--ink-faint)" }}>
+            Nothing stood out — cost was spread evenly across turns.
+          </p>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="eyebrow" style={{ color: "var(--saved)" }}>
+          What to change next time
+        </h2>
+        {opportunities.length > 0 ? (
+          opportunities.map((f) => <FindingCard key={f.id} finding={f} />)
+        ) : (
+          <p className="text-sm" style={{ color: "var(--ink-faint)" }}>
+            No obvious savings — this session was already efficient.
+          </p>
+        )}
+      </section>
+    </>
+  );
+
+  const deepDive = (
+    <>
+      <Panel
+        title="Token mix per turn"
+        hint="One point per human turn (an agentic turn can fan out into many API calls). Log scale on each — a single large context load can otherwise dwarf every other turn on a linear axis."
+      >
+        <TokenMixCharts turns={groupTurns} />
+      </Panel>
+
+      <Panel title="Cumulative cost across the session">
+        <CumulativeCostChart turns={groupTurns} />
+      </Panel>
+
+      <Panel
+        title="Skill cost"
+        hint="Claude Code skills aren't versioned; the fingerprint hashes each skill's injected instructions."
+      >
+        <SkillCostTable invocations={session.skillInvocations} />
+      </Panel>
+
+      <SessionTurnsExplorer groups={session.groups} />
+    </>
+  );
 
   return (
-    <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col gap-8">
-      <div>
-        <Link href="/" className="text-sm hover:underline" style={{ color: "var(--series-input)" }}>
+    <main className="max-w-6xl mx-auto px-4 sm:px-6 py-10 flex flex-col gap-8">
+      <header className="flex flex-col gap-2">
+        <Link href="/" className="eyebrow hover:opacity-70" style={{ color: "var(--ink-faint)" }}>
           &larr; All sessions
         </Link>
-      </div>
-
-      <header className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold" style={{ color: "var(--text-primary)" }}>
-          {session.cwd}
+        <h1 className="text-xl" style={{ color: "var(--ink)" }}>
+          {session.title || session.cwd}
         </h1>
-        <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
-          {session.gitBranch && <span className="mr-3">branch: {session.gitBranch}</span>}
-          <span className="mr-3">{formatDateTime(session.firstTimestamp)} — {formatDateTime(session.lastTimestamp)}</span>
-          <span>({formatDuration(session.firstTimestamp, session.lastTimestamp)})</span>
+        <p className="text-xs mono" style={{ color: "var(--ink-faint)" }}>
+          <span className="mr-3">{session.cwd}</span>
+          {session.gitBranch && <span className="mr-3">{session.gitBranch}</span>}
+          <span>
+            {formatDateTime(session.firstTimestamp)} — {formatDateTime(session.lastTimestamp)}
+          </span>
         </p>
       </header>
 
-      <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        <StatTile label="API-equivalent cost" value={formatCost(session.totalCost)} sublabel={session.hasEstimatedPricing ? "* estimated rate" : undefined} />
-        <StatTile label="Turns" value={`${session.groups.length}`} sublabel={`${session.turnCount} API calls`} />
-        <StatTile label="Models used" value={session.models.map(shortModel).join(", ")} />
-        <StatTile
-          label="Skills used"
-          value={session.skillsUsed.length > 0 ? session.skillsUsed.join(", ") : "None"}
-          sublabel={session.skillsUsed.length > 0 ? `${session.skillsUsed.length} distinct` : "Skill tool never invoked"}
-        />
-        <StatTile label="Total tokens" value={formatTokens(totalTokens)} />
-      </section>
+      <SessionVerdict
+        verdict={verdict}
+        curve={session.groups.map((g) => g.cumulativeCost)}
+        totalTokens={formatTokens(totalTokens)}
+        models={session.models.map(shortModel).join(", ")}
+        skillsUsed={session.skillsUsed.length > 0 ? session.skillsUsed.join(", ") : "None"}
+        firstTimestamp={session.firstTimestamp}
+        lastTimestamp={session.lastTimestamp}
+      />
 
-      <section className="rounded-lg p-4" style={{ background: "var(--surface-1)", border: "1px solid var(--border)" }}>
-        <h2 className="text-sm font-medium" style={{ color: "var(--text-primary)" }}>
-          Token mix per turn
-        </h2>
-        <p className="text-xs mb-2" style={{ color: "var(--text-muted)" }}>
-          One point per human turn (an agentic turn can fan out into many API calls). Log scale on each — a single
-          large context load can otherwise dwarf every other turn on a linear axis.
-        </p>
-        <TokenMixCharts turns={groupTurns} />
-      </section>
-
-      <section className="rounded-lg p-4" style={{ background: "var(--surface-1)", border: "1px solid var(--border)" }}>
-        <h2 className="text-sm font-medium mb-2" style={{ color: "var(--text-primary)" }}>
-          Cumulative cost across the session
-        </h2>
-        <CumulativeCostChart turns={groupTurns} />
-      </section>
-
-      <SessionTurnsExplorer groups={session.groups} />
+      <Tabs
+        storageKey="session-tab"
+        panels={[
+          { id: "analysis", label: "Cost analysis", content: costAnalysis },
+          { id: "evidence", label: "Evidence / deep dive", content: deepDive, hashPrefix: "turn-" },
+        ]}
+      />
     </main>
   );
 }

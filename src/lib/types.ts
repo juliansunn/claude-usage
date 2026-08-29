@@ -1,5 +1,6 @@
 // Shared types with no Node dependencies, safe to import from client components.
 import type { CostBreakdown } from "./pricing";
+import type { CostParts } from "./costCategories";
 
 export interface TurnUsage {
   inputTokens: number;
@@ -87,4 +88,102 @@ export interface SessionSummary {
 export interface SessionDetail extends SessionSummary {
   turns: Turn[];
   groups: TurnGroup[];
+  skillInvocations: SkillInvocation[];
+}
+
+/**
+ * One use of the Skill tool and everything the agent did under that skill's
+ * direction, up to the next skill invocation or the next human turn.
+ *
+ * Claude Code skills have no version identifier anywhere — not in the transcript,
+ * not in SKILL.md. `bodyHash` fingerprints the skill's injected instruction text
+ * instead: a changed hash means the skill's content changed between runs.
+ */
+export interface SkillInvocation {
+  skill: string;
+  /** Plugin skills are namespaced ("vercel:deploy"); local skills are bare ("prototype"). */
+  isPlugin: boolean;
+  bodyHash: string | null;
+  bodyTokens: number;
+  invokedAt: string;
+  startGroupIndex: number;
+  endGroupIndex: number;
+  apiCallCount: number;
+  /** Summed cost of every turn group in the attributed span. */
+  cost: number;
+  /** Estimate of what this skill's instructions cost to keep in context for the rest
+   *  of the session: bodyTokens x cache-read rate x API calls after the span ended. */
+  residualContextCost: number;
+  totals: TurnGroup["totals"];
+}
+
+/** One fingerprint ("version") of a skill's injected instructions, aggregated across sessions. */
+export interface SkillFingerprint {
+  bodyHash: string;
+  bodyTokens: number;
+  invocations: number;
+  totalCost: number;
+  avgCost: number;
+  firstSeen: string;
+  lastSeen: string;
+}
+
+/** Cross-session rollup for one skill. */
+export interface SkillUsageRow {
+  skill: string;
+  isPlugin: boolean;
+  invocations: number;
+  sessions: number;
+  totalCost: number;
+  avgCost: number;
+  medianCost: number;
+  totalResidualCost: number;
+  totalApiCalls: number;
+  fingerprints: SkillFingerprint[];
+}
+
+// ---- Insights engine ----
+
+export type FindingKind = "driver" | "anomaly" | "opportunity";
+
+export interface Counterfactual {
+  label: string;
+  baselineCost: number;
+  altCost: number;
+  /** One line: how altCost was computed. Shown as the "estimate" caveat. */
+  method: string;
+}
+
+export type Evidence =
+  | { type: "categoryShare"; parts: CostParts }
+  | { type: "turnCallouts"; turns: { index: number; label: string; cost: number; note?: string }[] }
+  | { type: "compare"; rows: { label: string; value: number; kind: "cost" | "tokens" }[] }
+  | { type: "stat"; items: { label: string; value: string }[] };
+
+export interface Finding {
+  id: string;
+  kind: FindingKind;
+  /** 0..1, orders findings within their bucket. */
+  severity: number;
+  summary: string;
+  explanation: string;
+  evidence: Evidence;
+  recommendation?: string;
+  counterfactual?: Counterfactual;
+  /** The dollar amount this finding is "about" — used for ranking and the verdict. */
+  dollarImpact?: number;
+}
+
+export interface Verdict {
+  totalCost: number;
+  durationMs: number;
+  turnCount: number;
+  apiCallCount: number;
+  headline: string;
+  biggestLever: string;
+}
+
+export interface SessionAnalysis {
+  verdict: Verdict;
+  findings: Finding[];
 }
