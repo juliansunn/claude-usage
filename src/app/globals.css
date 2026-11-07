@@ -21,6 +21,17 @@
   --status-warning: #fab219;
   --status-serious: #ec835a;
   --status-critical: #d03b3b;
+
+  /* Metabolism simulator: semantic aliases onto the categorical order */
+  --m-carb: #2a78d6;
+  --m-fat: #eb6834;
+  --m-ketone: #1baf7a;
+  --m-protein: #eda100;
+  --m-alcohol: #6250d6;
+  --m-band: rgba(42, 120, 214, 0.16);
+  --m-organ: #e9e7df;
+  --m-body: #f1f0ea;
+  --m-body-stroke: #c3c2b7;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -45,6 +56,16 @@
     --status-warning: #fab219;
     --status-serious: #ec835a;
     --status-critical: #d03b3b;
+
+    --m-carb: #3987e5;
+    --m-fat: #d95926;
+    --m-ketone: #199e70;
+    --m-protein: #c98500;
+    --m-alcohol: #9085e9;
+    --m-band: rgba(57, 135, 229, 0.22);
+    --m-organ: #2c2c2a;
+    --m-body: #222220;
+    --m-body-stroke: #4a4a46;
   }
 }
 
@@ -64,6 +85,16 @@
   --series-cache-read: #199e70;
   --series-cache-write: #c98500;
   --series-thinking: #d55181;
+
+  --m-carb: #3987e5;
+  --m-fat: #d95926;
+  --m-ketone: #199e70;
+  --m-protein: #c98500;
+  --m-alcohol: #9085e9;
+  --m-band: rgba(57, 135, 229, 0.22);
+  --m-organ: #2c2c2a;
+  --m-body: #222220;
+  --m-body-stroke: #4a4a46;
 }
 
 body {
@@ -74,4 +105,23 @@ body {
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+@keyframes m-flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+.m-flow {
+  stroke-dasharray: 4 8;
+  animation: m-flow linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-flow {
+    animation: none;
+  }
+}
+input[type="range"].m-range {
+  accent-color: var(--m-carb);
+  width: 100%;
 }

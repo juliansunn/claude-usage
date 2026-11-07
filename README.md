@@ -30,3 +30,13 @@ No data leaves your machine — this is a Next.js app that reads the local files
 ## Stack
 
 Next.js (App Router, TypeScript), Tailwind CSS, [Recharts](https://recharts.org/).
+
+## Metabolism simulator (`/metabolism`)
+
+A separate, self-contained educational prototype also lives in this app: an interactive metabolic simulator. Adjust macros, meal timing, exercise, sleep and stress. Watch glucose, insulin, glycogen, fatty acids and ketones flow through a clickable body map over a day, then see how those days compound into body composition, liver fat, insulin sensitivity and lab markers over weeks to years, with a low/high-responder range.
+
+- Engine (framework-free TypeScript): `src/metabolism/`
+- UI: `src/components/metabolism/`, route `src/app/metabolism/`
+- Design notes and modelling assumptions: [`docs/metabolic-simulator.md`](docs/metabolic-simulator.md)
+
+It is an educational model with illustrative parameters, not a medical or diagnostic tool.

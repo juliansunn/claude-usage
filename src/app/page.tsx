@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getUsageOverview } from "@/lib/claudeData";
 import { StatTile } from "@/components/StatTile";
 import { CostOverTimeChart } from "@/components/CostOverTimeChart";
@@ -23,9 +24,14 @@ export default async function Home() {
   return (
     <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col gap-8">
       <header className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold" style={{ color: "var(--text-primary)" }}>
-          Claude Code Usage
-        </h1>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h1 className="text-xl font-semibold" style={{ color: "var(--text-primary)" }}>
+            Claude Code Usage
+          </h1>
+          <Link href="/metabolism" className="text-xs underline" style={{ color: "var(--text-muted)" }}>
+            Metabolism simulator →
+          </Link>
+        </div>
         <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
           Local dashboard reading session transcripts from{" "}
           <code className="text-xs px-1 py-0.5 rounded" style={{ background: "var(--surface-1)" }}>
